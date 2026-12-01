@@ -476,11 +476,17 @@ class Phase2Content(phase0.PhaseContent):
         else:
             (result, hit_test_item) = self.hit_test_over_magnifier(item, args.x, args.y)
             if result == 1:
-                self.stage.set_mouse_cursor(self.magnifier, (
-                 _div(self.magnifier.get_width() , 2), _div(self.magnifier.get_height() , 2)), False, False, Rect(88, 65, 648, 535))
+                if IS_ANDROID:
+                    # táctil: la lupa se arrastra tomada del mango y se suelta al levantar el dedo
+                    pointer = (args.x - self.magnifier.get_left(), args.y - self.magnifier.get_top())
+                else:
+                    pointer = (_div(self.magnifier.get_width() , 2), _div(self.magnifier.get_height() , 2))
+                self.stage.set_mouse_cursor(self.magnifier, pointer, False, False, Rect(88, 65, 648, 535))
                 pygame.event.set_grab(True)
                 self.magnifier_taken = True
                 self.magnifier_take_sound.play()
+                if IS_ANDROID:
+                    self.stage.capture_leftmousedown(self.magnifier, self._touch_lens_release)
             elif result == 2:
                 self.show_item_found_message(hit_test_item, True)
             elif result == 3:
@@ -523,11 +529,19 @@ class Phase2Content(phase0.PhaseContent):
                         self.door_close_big_sound.play()
         return
 
+    def _touch_lens_release(self, args, finished):
+        if finished and self.magnifier_taken:
+            self.drop_magnifier()
+            self.magnifier_drop_sound.play()
+        return
+
     def magnifier_mouse_move(self, item, args):
         self.update_magnifier_mouse_cursor(item, args)
         return
 
     def update_magnifier_mouse_cursor(self, item, args):
+        if IS_ANDROID:
+            return      # en el celular no hay puntero: no se dibujan las manos
         if not self.magnifier_taken:
             (result, hit_test_item) = self.hit_test_over_magnifier(item, args.x, args.y)
             if result == 0:

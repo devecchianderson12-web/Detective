@@ -653,6 +653,11 @@ class Stage():
                         self.game.set_stage(test_stage)
                         processed = True
             elif event.type == MOUSEBUTTONDOWN:
+                if mouse_motion_args:
+                    # el movimiento hasta el toque se procesa antes del clic (en el celular llegan juntos)
+                    self.__on_mouse_move(*mouse_motion_args)
+                    mouse_motion_args = None
+                    mouse_rel = [0, 0]
                 self.__on_mouse_button_down(event.pos[0], event.pos[1], event.button)
             elif event.type == MOUSEBUTTONUP:
                 self.__on_mouse_button_up(event.pos[0], event.pos[1], event.button)

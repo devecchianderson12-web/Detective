@@ -14,6 +14,7 @@ from pygame.locals import *
 from . import settings
 
 LW, LH = 600, 450
+ANDROID = 'ANDROID_ARGUMENT' in os.environ or 'ANDROID_PRIVATE' in os.environ
 active = None
 
 
@@ -54,7 +55,10 @@ class Presenter:
         self.paused_total = 0
         self._real_ticks = pygame.time.get_ticks
         self._real_get = pygame.event.get
-        self._real_mouse_pos = pygame.mouse.get_pos
+        self._real_set_pos = pygame.mouse.set_pos
+        # posición "virtual" del mouse en coordenadas del juego (600x450): la actualizan los eventos y
+        # pygame.mouse.set_pos del juego (la lupa la usa); en el celular no hay puntero real que mover
+        self.vpos = (LW // 2, LH // 2)
         self._layout()
 
     # ------------------------------------------------------------- instalación
@@ -66,6 +70,7 @@ class Presenter:
         pygame.display.update = lambda *a, **k: self.present()
         pygame.event.get = self.get_events
         pygame.mouse.get_pos = self.mouse_pos
+        pygame.mouse.set_pos = self.set_mouse_pos
         pygame.time.get_ticks = self.ticks
         self.apply_audio()
 
@@ -117,12 +122,26 @@ class Presenter:
         r = self.rect
         return (int((x - r.x) * LW / float(r.w)), int((y - r.y) * LH / float(r.h)))
 
+    def to_window(self, x, y):
+        r = self.rect
+        return (int(r.x + x * r.w / float(LW)), int(r.y + y * r.h / float(LH)))
+
     def finger(self, event):
         return self.to_logical(event.x * self.W, event.y * self.H)
 
     def mouse_pos(self):
-        x, y = self._real_mouse_pos()
-        return self.to_logical(x, y)
+        return self.vpos
+
+    def set_mouse_pos(self, *args):
+        x, y = args[0] if len(args) == 1 else args
+        self.vpos = (int(x), int(y))
+        if not ANDROID:
+            # en la PC también se mueve el puntero real (en coordenadas de la ventana)
+            r = self.rect
+            try:
+                self._real_set_pos((int(r.x + x * r.w / float(LW)), int(r.y + y * r.h / float(LH))))
+            except Exception:
+                pass
 
     # ------------------------------------------------------------- eventos
 
@@ -136,6 +155,7 @@ class Presenter:
                 wpos = e.pos
                 d = dict(e.dict)
                 d['pos'] = self.to_logical(*wpos)
+                self.vpos = d['pos']
                 if 'rel' in d:
                     d['rel'] = (int(d['rel'][0] * LW / float(self.rect.w)), int(d['rel'][1] * LH / float(self.rect.h)))
                 e = pygame.event.Event(e.type, d)

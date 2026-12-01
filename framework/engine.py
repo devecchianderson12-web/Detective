@@ -291,7 +291,7 @@ class _TestScript:
             if cmd in ('down', 'move', 'up'):
                 self._post_mouse(cmd, args)
             elif cmd == 'click':
-                pos = (int(args[0]) * SCREEN_FACTOR, int(args[1]) * SCREEN_FACTOR)
+                pos = self._window_pos(int(args[0]), int(args[1]))
                 pygame.event.post(pygame.event.Event(MOUSEMOTION, pos=pos, rel=(0, 0), buttons=(0, 0, 0)))
                 pygame.event.post(pygame.event.Event(MOUSEBUTTONDOWN, pos=pos, button=1))
                 pygame.event.post(pygame.event.Event(MOUSEBUTTONUP, pos=pos, button=1))
@@ -305,6 +305,9 @@ class _TestScript:
                 pygame.image.save(self.game.display, args[0])
             elif cmd == 'quit':
                 self.game.quit()
+            elif cmd == 'pos':
+                c = self.game._Game__stage.get_mouse_cursor()
+                print('POS', self.frame, pygame.mouse.get_pos(), c and (c.get_left(), c.get_top()), flush=True)
             elif cmd == 'devmenu':
                 # menú de desarrollo del original (teclas 1-7 = fases y minijuegos)
                 self.game.set_development_mode(True)
@@ -338,8 +341,13 @@ class _TestScript:
                 self.steps.append((f, 'click', [x, y]))
         self.steps.append((f + 60, 'quit', []))
 
+    def _window_pos(self, x, y):
+        # con la presentación propia los eventos del mouse llegan en píxeles de la ventana
+        p = getattr(self.game, 'presenter', None)
+        return p.to_window(x, y) if p is not None else (x * SCREEN_FACTOR, y * SCREEN_FACTOR)
+
     def _post_mouse(self, cmd, args):
-        pos = (int(args[0]) * SCREEN_FACTOR, int(args[1]) * SCREEN_FACTOR)
+        pos = self._window_pos(int(args[0]), int(args[1]))
         if cmd == 'down':
             pygame.event.post(pygame.event.Event(MOUSEMOTION, pos=pos, rel=(0, 0), buttons=(0, 0, 0)))
             pygame.event.post(pygame.event.Event(MOUSEBUTTONDOWN, pos=pos, button=1))
